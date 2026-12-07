@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import type { GiftEntitlement, GiftRedemption } from '../types'
+import type { GiftEntitlement, GiftRedemption, Photo } from '../types'
 import type { Store } from '../useStore'
 import { canRedeemTogether, getGiftStatus, isMaegari, sortEntitlements } from '../logic/gift'
 import { formatDate, isDateStr, todayStr } from '../logic/date'
 import { getActiveMembers, getName } from '../logic/members'
 import { Btn, Check, Empty, Field, MemberChips, SectionTitle, Sheet, Stamp } from '../components/ui'
 import { useConfirm } from '../components/Confirm'
+import { CameraMark, PhotoPicker, PhotoSheet } from '../components/Photo'
 
 function EntitlementForm(props: { store: Store, editing: GiftEntitlement | null, defaultRecipient: string, onClose: () => void })
 {
@@ -62,10 +63,10 @@ function EntitlementForm(props: { store: Store, editing: GiftEntitlement | null,
 
     return (
         <Sheet title={editing ? '枠をなおす' : 'プレゼントの枠をふやす'} onClose={props.onClose}>
-            <Field label="もらう人">
+            <Field label="もらう人" group>
                 <MemberChips members={members} value={recipient_id} onChange={setRecipient} />
             </Field>
-            <Field label="贈る人（なくてもいい）">
+            <Field label="贈る人（なくてもいい）" group>
                 <MemberChips members={members} value={giver_id} onChange={setGiver} allowNone disabledId={recipient_id} />
             </Field>
             <Field label="イベント名">
@@ -89,9 +90,13 @@ function RedeemForm(props: { store: Store, selected: GiftEntitlement[], onClose:
     const [item_name, setItemName]=useState('');
     const [redeemed_date, setRedeemedDate]=useState(todayStr());
     const [memo, setMemo]=useState('');
+    const [photo, setPhoto]=useState<Photo | null>(null);
+    const [working, setWorking]=useState(false);
 
     let err='';
-    if(item_name.trim()==''){
+    if(working){
+        err='写真をちぢめ中…';
+    }else if(item_name.trim()==''){
         err='買ったモノをかいてね';
     }else if(isDateStr(redeemed_date)==false){
         err='消化した日をいれてね';
@@ -107,10 +112,10 @@ function RedeemForm(props: { store: Store, selected: GiftEntitlement[], onClose:
             item_name: item_name.trim(),
             redeemed_date,
             memo: memo.trim(),
-            photo_id: '', //写真はphase2
+            photo_id: photo?.id ?? '',
             created_at: new Date().toISOString(),
         };
-        const ok=await store.run(repo => repo.redeemGifts(selected.map(e => e.id), r), 'もらったよ！');
+        const ok=await store.run(repo => repo.redeemGifts(selected.map(e => e.id), r, photo ?? undefined), 'もらったよ！');
         if(ok){
             props.onDone();
         }
@@ -137,6 +142,7 @@ function RedeemForm(props: { store: Store, selected: GiftEntitlement[], onClose:
             <Field label="メモ（なくてもいい）">
                 <input className="field" value={memo} onChange={e => setMemo(e.target.value)} maxLength={200} />
             </Field>
+            <PhotoPicker store={store} photo_id="" newPhoto={photo} onPick={setPhoto} onRemove={() => setPhoto(null)} onWorking={setWorking} />
             {err!='' && <p className="mb-3 text-sm text-pencil">✎ {err}</p>}
             <div className="flex justify-end">
                 <Btn color="red" onClick={save} busy={store.busy} disabled={err!=''}>もらったことにする</Btn>
@@ -155,6 +161,7 @@ export function GiftScreen(props: { store: Store })
     const [selected, setSelected]=useState<string[]>([]);
     const [editing, setEditing]=useState<GiftEntitlement | null | 'new'>(null);
     const [redeeming, setRedeeming]=useState(false);
+    const [viewing, setViewing]=useState<GiftRedemption | null>(null);
 
     const shown=sortEntitlements(entitlements.filter(e => filter=='' || e.recipient_id==filter), today);
     const mishoka=shown.filter(e => getGiftStatus(e, today)=='mishoka');
@@ -252,7 +259,8 @@ export function GiftScreen(props: { store: Store })
                                 ))}
                             </ul>
                             {r.memo!='' && <p className="mt-1 text-sm text-pencil">メモ：{r.memo}</p>}
-                            <div className="mt-1 text-right">
+                            <div className="mt-1 flex items-center justify-end gap-4">
+                                {r.photo_id!='' && <button className="link-btn flex items-center gap-1 text-sm" onClick={() => setViewing(r)}><CameraMark />写真</button>}
                                 <button className="link-btn text-sm" onClick={() => cancel(r)} disabled={store.busy}>取り消す</button>
                             </div>
                         </li>
@@ -276,6 +284,7 @@ export function GiftScreen(props: { store: Store })
             {editing!=null && (
                 <EntitlementForm store={store} editing={editing=='new' ? null : editing} defaultRecipient={filter} onClose={() => setEditing(null)} />
             )}
+            {viewing && <PhotoSheet store={store} photo_id={viewing.photo_id} title={'🎁 '+viewing.item_name} onClose={() => setViewing(null)} />}
             {redeeming && (
                 <RedeemForm store={store} selected={sel_ents} onClose={() => setRedeeming(false)} onDone={() => { setRedeeming(false); setSelected([]); }} />
             )}

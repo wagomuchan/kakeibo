@@ -55,3 +55,10 @@ export type AllData = {
     loans: Loan[]
     settlements: Settlement[]
 }
+
+//一覧には入れない 開いた時だけ取る
+export type Photo = {
+    id: string
+    base64_data: string //data:image/...;base64,... まるごと
+    created_at: string
+}

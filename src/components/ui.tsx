@@ -77,8 +77,18 @@ export function Sheet(props: { title: string, onClose: () => void, children: Rea
     );
 }
 
-export function Field(props: { label: string, children: ReactNode, note?: string })
+//ボタンを入れる時はgroupにする labelだと名前がまざる
+export function Field(props: { label: string, children: ReactNode, note?: string, group?: boolean })
 {
+    if(props.group){
+        return (
+            <div className="mb-4" role="group" aria-label={props.label}>
+                <span className="label">{props.label}</span>
+                {props.children}
+                {props.note && <span className="mt-1 block text-xs text-pencil">{props.note}</span>}
+            </div>
+        );
+    }
     return (
         <label className="mb-4 block">
             <span className="label">{props.label}</span>

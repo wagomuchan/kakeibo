@@ -12,6 +12,7 @@ export type Store = {
     run: (fn: (repo: Repository) => Promise<void>, done_msg?: string) => Promise<boolean>
     reload: () => Promise<void>
     clearMessage: () => void
+    getPhoto: (id: string) => Promise<string | null>
 }
 
 export function useStore(repo: Repository): Store
@@ -60,5 +61,20 @@ export function useStore(repo: Repository): Store
 
     const clearMessage=useCallback(() => setMessage(''), []);
 
-    return { data, loading, busy, message, run, reload, clearMessage };
+    //写真は1回取ったらおぼえとく
+    const photo_cache=useRef(new Map<string, string>());
+    const getPhoto=useCallback(async (id: string) => {
+        const c=photo_cache.current.get(id);
+        if(c!=undefined){
+            return c;
+        }
+        const p=await repo.getPhoto(id);
+        if(p==null){
+            return null;
+        }
+        photo_cache.current.set(id, p.base64_data);
+        return p.base64_data;
+    }, [repo]);
+
+    return { data, loading, busy, message, run, reload, clearMessage, getPhoto };
 }

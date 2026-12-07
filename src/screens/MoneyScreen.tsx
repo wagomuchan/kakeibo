@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import type { Loan, Settlement } from '../types'
+import type { Loan, Photo, Settlement } from '../types'
 import type { Store } from '../useStore'
 import { calcNet, formatYen, getPair, isSamePair, isValidAmount, pairKey } from '../logic/loan'
 import { formatDate, isDateStr, todayStr } from '../logic/date'
 import { getActiveMembers, getName } from '../logic/members'
 import { Btn, Check, Empty, Field, MemberChips, SectionTitle, Sheet } from '../components/ui'
 import { useConfirm } from '../components/Confirm'
+import { CameraMark, PhotoPicker, PhotoSheet } from '../components/Photo'
 
 function LoanForm(props: { store: Store, editing: Loan | null, onClose: () => void })
 {
@@ -17,12 +18,17 @@ function LoanForm(props: { store: Store, editing: Loan | null, onClose: () => vo
     const [loan_date, setLoanDate]=useState(editing?.loan_date ?? todayStr());
     const [amount_str, setAmountStr]=useState(editing ? String(editing.amount) : '');
     const [memo, setMemo]=useState(editing?.memo ?? '');
+    const [photo_id, setPhotoId]=useState(editing?.photo_id ?? ''); //今ついてる方
+    const [photo, setPhoto]=useState<Photo | null>(null); //新しくつける方
+    const [working, setWorking]=useState(false);
 
     //全角数字もok
     const amount=Number(amount_str.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0)-0xfee0)).replace(/[,，]/g, ''));
 
     let err='';
-    if(lender_id==''){
+    if(working){
+        err='写真をちぢめ中…';
+    }else if(lender_id==''){
         err='貸した人をえらんでね';
     }else if(borrower_id=='' || borrower_id==lender_id){
         err='借りた人をえらんでね';
@@ -44,11 +50,11 @@ function LoanForm(props: { store: Store, editing: Loan | null, onClose: () => vo
             amount,
             loan_date,
             memo: memo.trim(),
-            photo_id: editing?.photo_id ?? '',
+            photo_id: photo ? photo.id : photo_id,
             settlement_id: editing?.settlement_id ?? '',
             created_at: editing?.created_at ?? new Date().toISOString(),
         };
-        const ok=await store.run(repo => repo.saveLoan(l), editing ? 'なおしたよ' : 'メモしたよ');
+        const ok=await store.run(repo => repo.saveLoan(l, photo ?? undefined), editing ? 'なおしたよ' : 'メモしたよ');
         if(ok){
             props.onClose();
         }
@@ -70,10 +76,10 @@ function LoanForm(props: { store: Store, editing: Loan | null, onClose: () => vo
 
     return (
         <Sheet title={editing ? '貸し借りをなおす' : '貸し借りをメモ'} onClose={props.onClose}>
-            <Field label="貸した人">
+            <Field label="貸した人" group>
                 <MemberChips members={members} value={lender_id} onChange={id => { setLender(id); if(id==borrower_id){ setBorrower(''); } }} />
             </Field>
-            <Field label="借りた人">
+            <Field label="借りた人" group>
                 <MemberChips members={members} value={borrower_id} onChange={setBorrower} disabledId={lender_id} />
             </Field>
             <Field label="金額（円）">
@@ -85,6 +91,7 @@ function LoanForm(props: { store: Store, editing: Loan | null, onClose: () => vo
             <Field label="なにに？（なくてもいい）">
                 <input className="field" value={memo} onChange={e => setMemo(e.target.value)} placeholder="ジュース、本…" maxLength={200} />
             </Field>
+            <PhotoPicker store={store} photo_id={photo_id} newPhoto={photo} onPick={setPhoto} onRemove={() => { setPhoto(null); setPhotoId(''); }} onWorking={setWorking} />
             {err!='' && <p className="mb-3 text-sm text-pencil">✎ {err}</p>}
             <div className="flex items-center justify-between gap-3">
                 {editing ? <button className="link-btn text-kred" onClick={remove} disabled={store.busy}>これを消す</button> : <span />}
@@ -159,6 +166,7 @@ export function MoneyScreen(props: { store: Store })
     const [selected, setSelected]=useState<string[]>([]);
     const [editing, setEditing]=useState<Loan | null | 'new'>(null);
     const [settling, setSettling]=useState(false);
+    const [viewing, setViewing]=useState<Loan | null>(null);
 
     const mihensai=loans
         .filter(l => l.settlement_id=='')
@@ -243,7 +251,10 @@ export function MoneyScreen(props: { store: Store })
                                         <b>{getName(members, l.lender_id)}</b> が <b>{getName(members, l.borrower_id)}</b> に貸した
                                     </div>
                                     <div className="flex items-baseline justify-between gap-2">
-                                        <span className="truncate text-sm text-pencil">{formatDate(l.loan_date)}{l.memo!='' && ' ・ '+l.memo}</span>
+                                        <span className="flex min-w-0 items-center gap-1 text-sm text-pencil">
+                                            <span className="truncate">{formatDate(l.loan_date)}{l.memo!='' && ' ・ '+l.memo}</span>
+                                            {l.photo_id!='' && <CameraMark />}
+                                        </span>
                                         <span className="hl-red shrink-0 font-crayon text-xl">{formatYen(l.amount)}</span>
                                     </div>
                                 </button>
@@ -266,7 +277,10 @@ export function MoneyScreen(props: { store: Store })
                             </div>
                             <ul className="mt-1 text-sm text-pencil">
                                 {ls.map(l => (
-                                    <li key={l.id}>・{getName(members, l.lender_id)}→{getName(members, l.borrower_id)} {formatYen(l.amount)}{l.memo!='' && '（'+l.memo+'）'}</li>
+                                    <li key={l.id} className="flex items-center gap-1">
+                                        <span>・{getName(members, l.lender_id)}→{getName(members, l.borrower_id)} {formatYen(l.amount)}{l.memo!='' && '（'+l.memo+'）'}</span>
+                                        {l.photo_id!='' && <button onClick={() => setViewing(l)} aria-label="写真を見る" className="p-1"><CameraMark /></button>}
+                                    </li>
                                 ))}
                             </ul>
                             {s.memo!='' && <p className="mt-1 text-sm text-pencil">メモ：{s.memo}</p>}
@@ -298,6 +312,7 @@ export function MoneyScreen(props: { store: Store })
                 </div>
             )}
 
+            {viewing && <PhotoSheet store={store} photo_id={viewing.photo_id} title={(viewing.memo || '貸し借り')+' '+formatYen(viewing.amount)} onClose={() => setViewing(null)} />}
             {editing!=null && <LoanForm store={store} editing={editing=='new' ? null : editing} onClose={() => setEditing(null)} />}
             {settling && <SettleForm store={store} selected={sel_loans} onClose={() => setSettling(false)} onDone={() => { setSettling(false); setSelected([]); }} />}
         </div>
