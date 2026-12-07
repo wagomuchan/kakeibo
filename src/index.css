@@ -282,3 +282,11 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
     .scribbling, .toast-in { animation: none; }
 }
+
+/* 印刷はQRだけ */
+@media print {
+    body * { visibility: hidden; }
+    .qr-print, .qr-print * { visibility: visible; }
+    .qr-print { position: fixed; left: 50%; top: 2cm; transform: translateX(-50%); width: 7cm; border: none; }
+    .qr-print .tape { display: none; }
+}

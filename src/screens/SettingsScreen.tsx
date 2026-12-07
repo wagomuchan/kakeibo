@@ -4,6 +4,7 @@ import type { Store } from '../useStore'
 import { Btn, Field, SectionTitle, Sheet } from '../components/ui'
 import { useConfirm } from '../components/Confirm'
 import type { Conn } from '../connection'
+import { QrSheet } from '../components/QrSheet'
 
 function MemberForm(props: { store: Store, editing: Member | null, onClose: () => void })
 {
@@ -47,6 +48,7 @@ export function SettingsScreen(props: { store: Store, conn: Conn, onResetDemo: (
     const { store }=props;
     const confirm=useConfirm();
     const [editing, setEditing]=useState<Member | null | 'new'>(null);
+    const [qr, setQr]=useState(false);
     const active=store.data.members.filter(m => m.is_archived==false);
     const archived=store.data.members.filter(m => m.is_archived);
 
@@ -117,6 +119,7 @@ export function SettingsScreen(props: { store: Store, conn: Conn, onResetDemo: (
                         <p>いまは <span className="hl font-crayon">うちのGAS</span> につないでるよ</p>
                         <p className="mt-1 break-all text-xs text-pencil">ID: {props.conn.gas_id.slice(0, 10)}…{props.conn.gas_id.slice(-6)}</p>
                         <div className="mt-3 flex flex-wrap gap-3">
+                            <Btn small color="yellow" onClick={() => setQr(true)}>QRコード</Btn>
                             <Btn small onClick={logout}>このスマホからログアウト</Btn>
                         </div>
                         <p className="mt-2 text-xs text-pencil">全部の端末をまとめてログアウトしたい時は、GASのエディタで logoutAll を実行してね</p>
@@ -131,6 +134,7 @@ export function SettingsScreen(props: { store: Store, conn: Conn, onResetDemo: (
                 かしかりメモ ・ <a className="underline" href="https://github.com/wagomuchan/kakeibo" target="_blank" rel="noreferrer">GitHub</a>
             </p>
 
+            {qr && <QrSheet gas_id={props.conn.gas_id} onClose={() => setQr(false)} />}
             {editing!=null && <MemberForm store={store} editing={editing=='new' ? null : editing} onClose={() => setEditing(null)} />}
         </div>
     );
