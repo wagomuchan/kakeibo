@@ -3,6 +3,7 @@ import type { Member } from '../types'
 import type { Store } from '../useStore'
 import { Btn, Field, SectionTitle, Sheet } from '../components/ui'
 import { useConfirm } from '../components/Confirm'
+import type { Conn } from '../connection'
 
 function MemberForm(props: { store: Store, editing: Member | null, onClose: () => void })
 {
@@ -41,7 +42,7 @@ function MemberForm(props: { store: Store, editing: Member | null, onClose: () =
     );
 }
 
-export function SettingsScreen(props: { store: Store, mode: string, onResetDemo: () => void, onLeave: () => void })
+export function SettingsScreen(props: { store: Store, conn: Conn, onResetDemo: () => void, onLeave: () => void, onLogout: () => void })
 {
     const { store }=props;
     const confirm=useConfirm();
@@ -57,6 +58,13 @@ export function SettingsScreen(props: { store: Store, mode: string, onResetDemo:
             }
         }
         await store.run(repo => repo.saveMember({ ...m, is_archived: !m.is_archived }), m.is_archived ? 'もどしたよ' : 'しまったよ');
+    }
+
+    async function logout()
+    {
+        if(await confirm('このスマホからログアウトする？\nまた合言葉が必要になるよ', 'ログアウト')){
+            props.onLogout();
+        }
     }
 
     async function resetDemo()
@@ -97,7 +105,7 @@ export function SettingsScreen(props: { store: Store, mode: string, onResetDemo:
 
             <SectionTitle>つなぎ先</SectionTitle>
             <div className="card doodle thin">
-                {props.mode=='demo' ? (
+                {props.conn.mode=='demo' ? (
                     <>
                         <p>いまは <span className="hl font-crayon">デモモード</span>（このスマホの中だけ）</p>
                         <div className="mt-3 flex flex-wrap gap-3">
@@ -105,7 +113,14 @@ export function SettingsScreen(props: { store: Store, mode: string, onResetDemo:
                         </div>
                     </>
                 ) : (
-                    <p>GASにつないでるよ</p>
+                    <>
+                        <p>いまは <span className="hl font-crayon">うちのGAS</span> につないでるよ</p>
+                        <p className="mt-1 break-all text-xs text-pencil">ID: {props.conn.gas_id.slice(0, 10)}…{props.conn.gas_id.slice(-6)}</p>
+                        <div className="mt-3 flex flex-wrap gap-3">
+                            <Btn small onClick={logout}>このスマホからログアウト</Btn>
+                        </div>
+                        <p className="mt-2 text-xs text-pencil">全部の端末をまとめてログアウトしたい時は、GASのエディタで logoutAll を実行してね</p>
+                    </>
                 )}
                 <div className="mt-3">
                     <button className="link-btn text-sm" onClick={props.onLeave}>はじめの画面にもどる</button>

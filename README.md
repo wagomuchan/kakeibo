@@ -15,4 +15,7 @@ npm test        # ユニットテスト
 npm run build
 ```
 
-今はデモモード（ブラウザの localStorage）だけ動きます。GAS 連携は Phase 3。
+- デモモード：ブラウザの localStorage だけで動く
+- 本番：自分の Google スプレッドシート＋GAS につなぐ → [gas/README.md](gas/README.md)
+
+`gas/Code.gs` は Node 上のにせ GAS（`src/test/gasFake.ts`）でテストしてます。

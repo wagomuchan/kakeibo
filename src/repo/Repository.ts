@@ -30,13 +30,3 @@ export function upsert<T extends { id: string }>(list: T[], x: T): T[]
     return r;
 }//finished
 
-//写真のidがあってるか 先に見る
-export function checkPhoto(photo_id: string, photo?: Photo)
-{
-    if(photo==undefined){
-        return;
-    }
-    if(photo.id!=photo_id){
-        throw new Error('写真のidがずれてる');
-    }
-}

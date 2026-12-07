@@ -1,5 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { LocalStorageRepository } from './repo/LocalStorageRepository'
+import { GasApiRepository } from './repo/GasApiRepository'
+import type { Repository } from './repo/Repository'
+import { applyGasParam, readConn, saveConn, type Conn } from './connection'
+import { LoginScreen } from './screens/LoginScreen'
 import { useStore } from './useStore'
 import { DoodleDefs, TabIcon } from './components/ui'
 import { ConfirmProvider } from './components/Confirm'
@@ -8,8 +12,6 @@ import { GiftScreen } from './screens/GiftScreen'
 import { MoneyScreen } from './screens/MoneyScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { WelcomeScreen } from './screens/WelcomeScreen'
-
-const MODE_KEY='kashikari_mode';
 
 const TABS=[
     { id: 'home', label: 'ホーム' },
@@ -30,11 +32,17 @@ function readTab(): TabId
     return 'home';
 }
 
-function Main(props: { mode: string, onLeave: () => void })
+function Main(props: { conn: Conn, onLeave: () => void, onLogout: () => void, onAuthError: () => void })
 {
-    //今はデモだけ GASはphase3
-    const repo=useMemo(() => new LocalStorageRepository(), []);
+    const { conn, onAuthError }=props;
+    const repo: Repository=useMemo(() => {
+        if(conn.mode=='gas'){
+            return new GasApiRepository(conn.gas_id, conn.token, onAuthError);
+        }
+        return new LocalStorageRepository();
+    }, [conn.mode, conn.gas_id, conn.token, onAuthError]);
     const store=useStore(repo);
+    const mode=conn.mode;
     const [tab, setTab]=useState<TabId>(readTab());
 
     useEffect(() => {
@@ -51,8 +59,10 @@ function Main(props: { mode: string, onLeave: () => void })
 
     function resetDemo()
     {
-        repo.reset();
-        store.reload();
+        if(repo instanceof LocalStorageRepository){
+            repo.reset();
+            store.reload();
+        }
     }
 
     //メッセージは少したったら消す
@@ -72,7 +82,7 @@ function Main(props: { mode: string, onLeave: () => void })
                 <div className="rings pt-2" />
                 <div className="flex items-baseline justify-between px-5 pb-2 pt-1">
                     <h1 className="font-crayon text-2xl"><span className="crayon-line">{tab=='home' ? 'かしかりメモ' : title}</span></h1>
-                    {props.mode=='demo' && <span className="-rotate-3 border-2 border-dashed border-kblue px-1.5 text-xs text-kblue">デモ</span>}
+                    {mode=='demo' && <span className="-rotate-3 border-2 border-dashed border-kblue px-1.5 text-xs text-kblue">デモ</span>}
                 </div>
             </header>
 
@@ -84,7 +94,7 @@ function Main(props: { mode: string, onLeave: () => void })
                         {tab=='home' && <HomeScreen store={store} goTab={goTab} />}
                         {tab=='gift' && <GiftScreen store={store} />}
                         {tab=='money' && <MoneyScreen store={store} />}
-                        {tab=='settings' && <SettingsScreen store={store} mode={props.mode} onResetDemo={resetDemo} onLeave={props.onLeave} />}
+                        {tab=='settings' && <SettingsScreen store={store} conn={conn} onResetDemo={resetDemo} onLeave={props.onLeave} onLogout={props.onLogout} />}
                     </>
                 )}
             </main>
@@ -113,26 +123,66 @@ function Main(props: { mode: string, onLeave: () => void })
 
 export default function App()
 {
-    const [mode, setMode]=useState(localStorage.getItem(MODE_KEY) ?? '');
-    const gas_param=new URLSearchParams(location.search).get('gas') ?? '';
+    //?gas=はさいしょに1回だけ見る
+    const [conn, setConn]=useState<Conn>(() => {
+        const c=applyGasParam(readConn(), location.search);
+        saveConn(c);
+        return c;
+    });
+    const [notice, setNotice]=useState('');
+
+    function update(c: Conn)
+    {
+        saveConn(c);
+        setConn(c);
+    }
 
     function startDemo()
     {
-        localStorage.setItem(MODE_KEY, 'demo');
-        setMode('demo');
+        update({ mode: 'demo', gas_id: '', token: '' });
+    }
+
+    function connect(gas_id: string)
+    {
+        setNotice('');
+        update({ mode: 'gas', gas_id, token: '' });
     }
 
     function leave()
     {
-        localStorage.removeItem(MODE_KEY);
-        setMode('');
+        //?gas=がのこってるとまた戻っちゃうので消す
+        history.replaceState(null, '', location.pathname);
+        update({ mode: '', gas_id: '', token: '' });
         location.hash='';
+    }
+
+    function logout()
+    {
+        update({ ...conn, token: '' });
+    }
+
+    const onAuthError=useCallback(() => {
+        setNotice('もう一回合言葉を入れてね');
+        setConn(c => {
+            const x={ ...c, token: '' };
+            saveConn(x);
+            return x;
+        });
+    }, []);
+
+    let body;
+    if(conn.mode=='demo' || (conn.mode=='gas' && conn.token!='')){
+        body=<Main conn={conn} onLeave={leave} onLogout={logout} onAuthError={onAuthError} />;
+    }else if(conn.mode=='gas'){
+        body=<LoginScreen gas_id={conn.gas_id} notice={notice} onLogin={token => { setNotice(''); update({ ...conn, token }); }} onBack={leave} />;
+    }else{
+        body=<WelcomeScreen onDemo={startDemo} onConnect={connect} />;
     }
 
     return (
         <ConfirmProvider>
             <DoodleDefs />
-            {mode=='demo' ? <Main mode={mode} onLeave={leave} /> : <WelcomeScreen onDemo={startDemo} gasParam={gas_param} />}
+            {body}
         </ConfirmProvider>
     );
 }
