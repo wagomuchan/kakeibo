@@ -1,0 +1,292 @@
+@import "tailwindcss";
+
+@theme {
+    --color-paper: #f6efdc;
+    --color-paper2: #fbf7ea;
+    --color-ink: #3a3330;
+    --color-pencil: #7b726b;
+    --color-kred: #d94f3b;
+    --color-kblue: #3768ad;
+    --color-kgreen: #4a8f55;
+    --color-kyellow: #f1c33f;
+    --color-korange: #e88a3a;
+    --color-kpink: #e47a9b;
+    --font-hand: "Klee One", "Hiragino Maru Gothic ProN", sans-serif;
+    --font-crayon: "Yomogi", "Klee One", sans-serif;
+}
+
+/* 角丸はつかわない 線をゆらす */
+
+html, body {
+    background-color: #e9dfc6;
+    color: var(--color-ink);
+    font-family: var(--font-hand);
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* 画用紙のつぶつぶ */
+.paper {
+    background-color: var(--color-paper);
+    background-image:
+        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .38  0 0 0 0 .3  0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* 手がきの枠 中身はゆらさず線だけ */
+.doodle {
+    position: relative;
+    isolation: isolate;
+}
+.doodle::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 2.2px solid var(--color-ink);
+    filter: url(#wobble);
+    pointer-events: none;
+    z-index: -1;
+}
+.doodle.thin::before {
+    border-width: 1.5px;
+    border-color: var(--color-pencil);
+}
+.doodle.dashed::before {
+    border-style: dashed;
+}
+
+/* カード ちょっとだけ傾く */
+.card {
+    background: var(--color-paper2);
+    padding: 0.85rem 0.95rem;
+}
+.card:nth-child(3n+1) { transform: rotate(-0.5deg); }
+.card:nth-child(3n+2) { transform: rotate(0.35deg); }
+.card:nth-child(3n)   { transform: rotate(-0.15deg); }
+
+/* マスキングテープ */
+.tape {
+    position: absolute;
+    top: -9px;
+    left: 50%;
+    width: 64px;
+    height: 18px;
+    transform: translateX(-50%) rotate(-3deg);
+    background: rgba(241, 195, 63, 0.55);
+    clip-path: polygon(3% 0, 97% 4%, 100% 30%, 97% 55%, 100% 100%, 2% 96%, 0 70%, 3% 45%, 0 15%);
+    z-index: 2;
+}
+.tape.pink { background: rgba(228, 122, 155, 0.5); transform: translateX(-50%) rotate(2.5deg); }
+.tape.blue { background: rgba(55, 104, 173, 0.35); }
+.tape.green { background: rgba(74, 143, 85, 0.4); }
+
+/* 蛍光ペン */
+.hl {
+    background: linear-gradient(transparent 52%, rgba(241, 195, 63, 0.6) 52%, rgba(241, 195, 63, 0.6) 90%, transparent 90%);
+    padding: 0 2px;
+}
+.hl-red {
+    background: linear-gradient(transparent 55%, rgba(217, 79, 59, 0.3) 55%, rgba(217, 79, 59, 0.3) 92%, transparent 92%);
+    padding: 0 2px;
+}
+
+/* 見出しの下のクレヨン線 */
+.crayon-line {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 10' preserveAspectRatio='none'><path d='M2 6 C 30 3, 55 8, 90 5 S 150 3, 198 6' stroke='%23d94f3b' stroke-width='3.5' fill='none' stroke-linecap='round' opacity='.75'/></svg>");
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 100% 0.5em;
+    padding-bottom: 0.2em;
+}
+
+/* お絵かき帳の上のリング穴 */
+.rings {
+    height: 14px;
+    background-image: radial-gradient(circle at 50% 50%, #e9dfc6 0 4.5px, var(--color-ink) 4.5px 5.5px, transparent 6px);
+    background-size: 28px 14px;
+    background-repeat: repeat-x;
+    background-position: center;
+}
+
+/* ボタン クレヨンでぬった四角 */
+.btn {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.55rem 1.1rem;
+    font-family: var(--font-crayon);
+    font-size: 1.05rem;
+    color: var(--color-ink);
+    background: transparent;
+    min-height: 44px;
+    transition: transform 0.08s;
+}
+.btn::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 2.2px solid var(--color-ink);
+    filter: url(#wobble);
+    z-index: -1;
+}
+.btn::after {
+    /* ぬりつぶし ちょっとはみ出す */
+    content: "";
+    position: absolute;
+    inset: 3px -3px -3px 3px;
+    background: var(--btn-fill, transparent);
+    filter: url(#crayon);
+    z-index: -2;
+    opacity: 0.9;
+}
+.btn:active:not(:disabled) { transform: translate(1px, 2px) rotate(-0.6deg); }
+.btn:disabled { opacity: 0.45; }
+.btn-red { --btn-fill: rgba(217, 79, 59, 0.55); }
+.btn-blue { --btn-fill: rgba(55, 104, 173, 0.4); }
+.btn-green { --btn-fill: rgba(74, 143, 85, 0.45); }
+.btn-yellow { --btn-fill: rgba(241, 195, 63, 0.7); }
+.btn-small { padding: 0.25rem 0.7rem; font-size: 0.92rem; min-height: 36px; }
+
+/* 文字だけのボタン 下線は手がき */
+.link-btn {
+    font-family: var(--font-crayon);
+    color: var(--color-kblue);
+    text-decoration: underline wavy;
+    text-decoration-thickness: 1.2px;
+    text-underline-offset: 4px;
+    padding: 0.25rem 0.15rem;
+}
+
+/* 入力 ノートに書く線 */
+.field {
+    display: block;
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 2px dashed var(--color-pencil);
+    padding: 0.35rem 0.1rem;
+    font-family: var(--font-hand);
+    font-size: 1.05rem;
+    color: var(--color-ink);
+    outline: none;
+    border-radius: 0;
+}
+.field:focus {
+    border-bottom-style: solid;
+    border-bottom-color: var(--color-kblue);
+}
+.label {
+    font-family: var(--font-crayon);
+    font-size: 0.95rem;
+    color: var(--color-pencil);
+}
+
+/* えらぶやつ(チップ) */
+.chip {
+    position: relative;
+    isolation: isolate;
+    padding: 0.3rem 0.75rem;
+    font-size: 0.98rem;
+    min-height: 38px;
+}
+.chip::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1.6px solid var(--color-pencil);
+    filter: url(#wobble);
+    z-index: -1;
+}
+.chip[aria-pressed="true"]::before {
+    border: 2.4px solid var(--color-ink);
+    background: rgba(241, 195, 63, 0.55);
+}
+
+/* チェック(□に手がきレ点) */
+.check {
+    position: relative;
+    width: 26px;
+    height: 26px;
+    flex: none;
+}
+.check::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--color-ink);
+    filter: url(#wobble);
+}
+.check svg { position: absolute; inset: -6px -4px -2px -2px; }
+
+/* ハンコ */
+.stamp {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.6em;
+    height: 3.6em;
+    font-family: var(--font-crayon);
+    font-size: 0.78rem;
+    white-space: nowrap;
+    line-height: 1;
+    color: var(--color-kred);
+    border: 2.2px solid var(--color-kred);
+    border-radius: 50%;
+    transform: rotate(-14deg);
+    filter: url(#wobble);
+    opacity: 0.85;
+    flex: none;
+}
+
+/* 下から出てくる紙 上がやぶれてる */
+.sheet {
+    clip-path: polygon(0 10px, 4% 3px, 9% 9px, 14% 2px, 20% 8px, 26% 1px, 31% 7px, 37% 2px, 43% 9px, 49% 3px, 55% 8px, 61% 1px, 67% 7px, 73% 2px, 79% 9px, 85% 3px, 91% 8px, 96% 2px, 100% 7px, 100% 100%, 0 100%);
+    padding-top: 22px;
+}
+
+/* 下のタブ */
+.tabbar {
+    border-top: 2px solid var(--color-ink);
+    filter: none;
+}
+.tab-on {
+    position: relative;
+}
+.tab-on::before {
+    /* クレヨンでぐるっとかこむ */
+    content: "";
+    position: absolute;
+    inset: 2px 6px;
+    border: 2.5px solid var(--color-kred);
+    border-radius: 50%;
+    filter: url(#wobble);
+    transform: rotate(-4deg);
+    opacity: 0.8;
+}
+
+.toast-in { animation: toast-in 0.2s ease-out; }
+@keyframes toast-in {
+    from { transform: translateY(12px) rotate(-1deg); opacity: 0; }
+    to { transform: translateY(0) rotate(-1deg); opacity: 1; }
+}
+
+/* かきかき中 */
+.scribbling { animation: scribble 0.6s steps(3) infinite; display: inline-block; }
+@keyframes scribble {
+    0% { transform: rotate(-8deg); }
+    50% { transform: rotate(6deg) translateX(2px); }
+    100% { transform: rotate(-8deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .scribbling, .toast-in { animation: none; }
+}
+
+/* 印刷はQRだけ */
+@media print {
+    body * { visibility: hidden; }
+    .qr-print, .qr-print * { visibility: visible; }
+    .qr-print { position: fixed; left: 50%; top: 2cm; transform: translateX(-50%); width: 7cm; border: none; }
+    .qr-print .tape { display: none; }
+}
