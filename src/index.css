@@ -284,9 +284,20 @@ html, body {
 }
 
 /* 印刷はQRだけ */
+/* シートの中だと切り抜きで切れるので body直下に別の紙を置く */
+@media screen {
+    .qr-print-page { display: none; }
+}
 @media print {
-    body * { visibility: hidden; }
-    .qr-print, .qr-print * { visibility: visible; }
-    .qr-print { position: fixed; left: 50%; top: 2cm; transform: translateX(-50%); width: 7cm; border: none; }
-    .qr-print .tape { display: none; }
+    @page { size: A4; margin: 15mm; }
+    #root { display: none !important; }
+    .qr-print-page {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding-top: 1.5cm;
+        background: #fff;
+        color: #3a3330;
+    }
+    .qr-print-page svg { width: 9cm; height: 9cm; display: block; }
 }
