@@ -7,6 +7,7 @@ export function LoginScreen(props: { gas_id: string, notice: string, onLogin: (t
     const [pass, setPass]=useState('');
     const [busy, setBusy]=useState(false);
     const [err, setErr]=useState('');
+    const [hide, setHide]=useState(false); //passwordだと日本語が打てないので最初は見せる
 
     async function login()
     {
@@ -34,9 +35,12 @@ export function LoginScreen(props: { gas_id: string, notice: string, onLogin: (t
                     {props.notice!='' && <p className="mb-3 text-center text-sm text-kred">{props.notice}</p>}
                     <label className="block">
                         <span className="label">合言葉</span>
-                        <input className="field text-center font-crayon text-xl tracking-wider" type="password" autoComplete="current-password" value={pass} onChange={e => setPass(e.target.value)} autoFocus />
+                        <input className="field text-center font-crayon text-xl tracking-wider" type={hide ? 'password' : 'text'} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} value={pass} onChange={e => setPass(e.target.value)} autoFocus />
                     </label>
-                    <p className="mt-2 text-xs text-pencil">冷蔵庫のメモとかに書いてあるやつ。1回入れたらこのスマホは覚えておくよ</p>
+                    <div className="mt-1 text-right">
+                        <button type="button" className="link-btn text-xs text-pencil" onClick={() => setHide(!hide)}>{hide ? '見せる（日本語も打てる）' : 'かくす'}</button>
+                    </div>
+                    <p className="mt-2 text-xs text-pencil">冷蔵庫のメモとかに書いてあるやつ。日本語でもOK。1回入れたらこのスマホは覚えておくよ</p>
                     {err!='' && <p className="mt-3 text-sm text-kred">{err}</p>}
                     <div className="mt-5 flex justify-center">
                         <Btn type="submit" color="green" busy={busy} disabled={pass.trim()==''}>あける</Btn>
