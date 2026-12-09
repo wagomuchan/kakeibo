@@ -36,7 +36,7 @@ export function makeDemoData(): AllData
             { id: crypto.randomUUID(), recipient_id: hana, giver_id: '', title: 'クリスマス', target_date: d(18), redemption_id: '', created_at: now },
             //合算＋前借りの例
             { id: crypto.randomUUID(), recipient_id: hana, giver_id: '', title: '誕生日', target_date: d(-60), redemption_id: r1, created_at: now },
-            { id: crypto.randomUUID(), recipient_id: hana, giver_id: mama, title: 'こどもの日', target_date: d(120), redemption_id: r1, created_at: now },
+            { id: crypto.randomUUID(), recipient_id: hana, giver_id: papa+','+mama, title: 'こどもの日', target_date: d(120), redemption_id: r1, created_at: now },
         ],
         redemptions: [
             { id: r1, item_name: '自転車', redeemed_date: d(-55), memo: '2つ分まとめて', photo_id: p1, created_at: now },

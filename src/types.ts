@@ -10,7 +10,7 @@ export type Member = {
 export type GiftEntitlement = {
     id: string
     recipient_id: string
-    giver_id: string //任意 なしは空
+    giver_id: string //任意 なしは空 複数は,区切り
     title: string
     target_date: string //YYYY-MM-DD
     redemption_id: string //未消化なら空

@@ -34,7 +34,7 @@
 
 ### 2.3 プレゼント管理
 - **権利枠の登録（すべて手動）：** 誕生日・クリスマスも例外イベント（合格祝い等）も区別せず、自由名称の権利枠として手動追加する（初期データの移行も通常の手動登録で対応）。
-  - 項目：もらう人、贈る人（任意）、イベント名、対象時期（`target_date`）
+  - 項目：もらう人、贈る人（任意・複数可）、イベント名、対象時期（`target_date`）
 - **状態判定：**
   - **未消化（強調表示）：** 未消費かつ現在日時が `target_date` を過ぎているもの。
   - **未来の枠：** 未消費かつ現在日時が `target_date` より前のもの。
@@ -80,7 +80,7 @@
 IDはフロントエンド側で `crypto.randomUUID()` を採番し、デモモードと本番モードでロジックを共通化する。
 
 1. `members`: `id`, `name`, `is_archived`, `created_at`
-2. `gift_entitlements`: `id`, `recipient_id`, `giver_id`, `title`, `target_date`, `redemption_id`(未消化なら空), `created_at`
+2. `gift_entitlements`: `id`, `recipient_id`, `giver_id`(なしは空・複数はカンマ区切り), `title`, `target_date`, `redemption_id`(未消化なら空), `created_at`
 3. `gift_redemptions`: `id`, `item_name`, `redeemed_date`, `memo`, `photo_id`, `created_at`
 4. `loans`: `id`, `lender_id`, `borrower_id`, `amount`, `loan_date`, `memo`, `photo_id`, `settlement_id`(未返済なら空), `created_at`
 5. `settlements`: `id`, `payer_id`, `payee_id`, `net_amount`, `settled_date`, `memo`, `created_at`

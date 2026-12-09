@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import type { GiftEntitlement, GiftRedemption, Photo } from '../types'
 import type { Store } from '../useStore'
-import { canRedeemTogether, getGiftStatus, isMaegari, sortEntitlements } from '../logic/gift'
+import { canRedeemTogether, getGiftStatus, isMaegari, joinGivers, sortEntitlements, splitGivers } from '../logic/gift'
 import { formatDate, isDateStr, todayStr } from '../logic/date'
 import { getActiveMembers, getName } from '../logic/members'
-import { Btn, Check, Empty, Field, MemberChips, SectionTitle, Sheet, Stamp } from '../components/ui'
+import { Btn, Check, Empty, Field, MemberChips, MemberMultiChips, SectionTitle, Sheet, Stamp } from '../components/ui'
 import { useConfirm } from '../components/Confirm'
 import { CameraMark, PhotoPicker, PhotoSheet } from '../components/Photo'
 
@@ -14,7 +14,7 @@ function EntitlementForm(props: { store: Store, editing: GiftEntitlement | null,
     const members=getActiveMembers(store.data.members);
     const confirm=useConfirm();
     const [recipient_id, setRecipient]=useState(editing?.recipient_id ?? props.defaultRecipient);
-    const [giver_id, setGiver]=useState(editing?.giver_id ?? '');
+    const [giver_ids, setGivers]=useState<string[]>(splitGivers(editing?.giver_id ?? ''));
     const [title, setTitle]=useState(editing?.title ?? '');
     const [target_date, setTargetDate]=useState(editing?.target_date ?? '');
 
@@ -35,7 +35,7 @@ function EntitlementForm(props: { store: Store, editing: GiftEntitlement | null,
         const e: GiftEntitlement={
             id: editing?.id ?? crypto.randomUUID(),
             recipient_id,
-            giver_id: giver_id==recipient_id ? '' : giver_id,
+            giver_id: joinGivers(giver_ids, recipient_id),
             title: title.trim(),
             target_date,
             redemption_id: editing?.redemption_id ?? '',
@@ -66,8 +66,8 @@ function EntitlementForm(props: { store: Store, editing: GiftEntitlement | null,
             <Field label="もらう人" group>
                 <MemberChips members={members} value={recipient_id} onChange={setRecipient} />
             </Field>
-            <Field label="贈る人（なくてもいい）" group>
-                <MemberChips members={members} value={giver_id} onChange={setGiver} allowNone disabledId={recipient_id} />
+            <Field label="贈る人（なくてもいい・何人でも）" group>
+                <MemberMultiChips members={members} value={giver_ids.filter(a => a!=recipient_id)} onChange={setGivers} disabledId={recipient_id} />
             </Field>
             <Field label="イベント名">
                 <input className="field" value={title} onChange={e => setTitle(e.target.value)} placeholder="誕生日、クリスマス、合格祝い…" maxLength={40} />
@@ -212,7 +212,7 @@ export function GiftScreen(props: { store: Store })
                     </div>
                     <div className="text-sm text-pencil">
                         {formatDate(e.target_date)}
-                        {e.giver_id!='' && <> ・ {getName(members, e.giver_id)}から</>}
+                        {e.giver_id!='' && <> ・ {splitGivers(e.giver_id).map(id => getName(members, id)).join('・')}から</>}
                     </div>
                 </button>
             </li>

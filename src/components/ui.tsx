@@ -120,6 +120,35 @@ export function MemberChips(props: {
     );
 }
 
+//何人でもえらべる版
+export function MemberMultiChips(props: {
+    members: Member[]
+    value: string[]
+    onChange: (ids: string[]) => void
+    disabledId?: string
+})
+{
+    function toggle(id: string)
+    {
+        if(props.value.includes(id)){
+            props.onChange(props.value.filter(a => a!=id));
+        }else{
+            props.onChange([...props.value, id]);
+        }
+    }
+
+    return (
+        <div className="mt-1.5 flex flex-wrap gap-2">
+            <button type="button" className="chip text-pencil" aria-pressed={props.value.length==0} onClick={() => props.onChange([])}>なし</button>
+            {props.members.map(m => (
+                <button type="button" key={m.id} className="chip" aria-pressed={props.value.includes(m.id)} disabled={props.disabledId==m.id} style={props.disabledId==m.id ? { opacity: 0.35 } : undefined} onClick={() => toggle(m.id)}>
+                    {m.name}
+                </button>
+            ))}
+        </div>
+    );
+}
+
 export function Check(props: { on: boolean })
 {
     return (
