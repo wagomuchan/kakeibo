@@ -105,3 +105,9 @@ test('通信エラーはnetwork', async () => {
     const repo=new GasApiRepository(GID, 't', () => {}, async () => { throw new Error('offline'); });
     await expect(repo.loadAll()).rejects.toMatchObject({ code: 'network' });
 });
+
+test('日本語の合言葉もok', async () => {
+    const g=makeFakeGas('ねこのしっぽ7');
+    await expect(gasLogin(GID, 'ねこのしっぽ7', g.fetchImpl)).resolves.toBeTruthy();
+    await expect(gasLogin(GID, 'ねこのしっぽ', g.fetchImpl)).rejects.toMatchObject({ code: 'wrong_pass' });
+});
