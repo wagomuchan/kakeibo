@@ -82,6 +82,18 @@ describe.each([
         await expect(repo.saveMember(mem('ママ'))).rejects.toThrow();
     });
 
+    test('プレゼント 贈る人は何人でも', async () => {
+        const e={ ...ent(taro.id, '誕生日'), giver_id: mama.id+','+hana.id+','+mama.id+','+taro.id };
+        await repo.saveEntitlement(e);
+        let d=await repo.loadAll();
+        expect(d.entitlements[0].giver_id).toBe(mama.id+','+hana.id); //かぶりともらう人はぬける
+        await repo.saveEntitlement({ ...e, giver_id: '' });
+        d=await repo.loadAll();
+        expect(d.entitlements[0].giver_id).toBe('');
+        //いない人がまざってたらだめ
+        await expect(repo.saveEntitlement({ ...e, giver_id: mama.id+','+id() })).rejects.toThrow();
+    });
+
     test('プレゼント 合算消化と取り消し', async () => {
         const e1=ent(taro.id, '誕生日', '2026-10-01');
         const e2=ent(taro.id, 'クリスマス');

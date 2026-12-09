@@ -498,15 +498,24 @@ function saveEntitlement_(e)
     }
     needId_(e.id, '枠');
     const recipient_id=needMember_(e.recipient_id, 'もらう人');
-    let giver_id='';
-    if(e.giver_id){
-        giver_id=needMember_(e.giver_id, '贈る人');
+    //贈る人は,区切りで何人でも
+    if(e.giver_id!=null && typeof e.giver_id!='string'){
+        throw new ApiError('bad', '贈る人がへん');
+    }
+    const givers=[];
+    (e.giver_id || '').split(',').forEach(g => {
+        if(g!='' && g!=recipient_id && givers.indexOf(g)<0){
+            givers.push(needMember_(g, '贈る人'));
+        }
+    });
+    if(givers.length>20){
+        throw new ApiError('bad', '贈る人が多すぎ');
     }
     const old=findById_('gift_entitlements', e.id);
     writeRow_('gift_entitlements', {
         id: e.id,
         recipient_id: recipient_id,
-        giver_id: giver_id==recipient_id ? '' : giver_id,
+        giver_id: givers.join(','),
         title: needStr_(e.title, 40, 'イベント名', true),
         target_date: needDate_(e.target_date, '対象の日'),
         redemption_id: old ? old.redemption_id : '', //ここでは変えない

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { canRedeemTogether, getGiftStatus, isMaegari, sortEntitlements } from './gift'
+import { canRedeemTogether, getGiftStatus, isMaegari, joinGivers, sortEntitlements, splitGivers } from './gift'
 import type { GiftEntitlement } from '../types'
 
 function makeEnt(id: string, target_date: string, redemption_id='', recipient_id='kid'): GiftEntitlement
@@ -65,4 +65,16 @@ test('sortEntitlements', () => {
         makeEnt('late1', '2026-05-01'),
     ];
     expect(sortEntitlements(es, '2026-12-07').map(e => e.id)).toEqual(['late1', 'late2', 'future1', 'future2', 'done']);
+});
+
+test('splitGivers', () => {
+    expect(splitGivers('')).toEqual([]);
+    expect(splitGivers('a')).toEqual(['a']);
+    expect(splitGivers('a,b')).toEqual(['a', 'b']);
+});
+
+test('joinGivers かぶりともらう人はぬく', () => {
+    expect(joinGivers(['papa', 'mama', 'papa', 'kid'], 'kid')).toBe('papa,mama');
+    expect(joinGivers(['kid'], 'kid')).toBe('');
+    expect(joinGivers([], 'kid')).toBe('');
 });

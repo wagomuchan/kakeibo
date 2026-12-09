@@ -2,6 +2,7 @@ import type { AllData, GiftEntitlement, GiftRedemption, Loan, Member, Photo, Set
 import { upsert, type Repository } from './Repository'
 import { makeDemoData, makeDemoPhotos } from './demoData'
 import { calcNet } from '../logic/loan'
+import { joinGivers, splitGivers } from '../logic/gift'
 import { checkPhotoRef, needAmount, needDate, needId, needMember, needStr } from './validate'
 
 const KEY='kashikari_demo_data';
@@ -131,12 +132,16 @@ export class LocalStorageRepository implements Repository
         const data=this.read();
         needId(e.id, '枠');
         const recipient_id=needMember(data, e.recipient_id, 'もらう人');
-        const giver_id=e.giver_id ? needMember(data, e.giver_id, '贈る人') : '';
+        const givers=splitGivers(e.giver_id ?? '');
+        if(givers.length>20){
+            throw new Error('贈る人が多すぎ');
+        }
+        givers.forEach(g => needMember(data, g, '贈る人'));
         const old=data.entitlements.find(a => a.id==e.id);
         data.entitlements=upsert(data.entitlements, {
             id: e.id,
             recipient_id,
-            giver_id: giver_id==recipient_id ? '' : giver_id,
+            giver_id: joinGivers(givers, recipient_id),
             title: needStr(e.title, 40, 'イベント名', true),
             target_date: needDate(e.target_date, '対象の日'),
             redemption_id: old?.redemption_id ?? '', //ここでは変えない

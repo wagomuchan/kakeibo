@@ -66,3 +66,24 @@ export function sortEntitlements(es: GiftEntitlement[], today: string): GiftEnti
         return 0;
     });
 }
+
+//贈る人は,区切りで何人でも
+export function splitGivers(giver_id: string): string[]
+{
+    if(giver_id==''){
+        return [];
+    }
+    return giver_id.split(',').filter(a => a!='');
+}
+
+//かぶりともらう人をぬく
+export function joinGivers(ids: string[], recipient_id: string): string
+{
+    const r: string[]=[];
+    for(let i=0;i<ids.length;i++){
+        if(ids[i]!='' && ids[i]!=recipient_id && r.includes(ids[i])==false){
+            r.push(ids[i]);
+        }
+    }
+    return r.join(',');
+}//finished
