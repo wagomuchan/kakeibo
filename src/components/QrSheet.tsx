@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import QRCode from 'qrcode'
 import { Btn, Sheet } from './ui'
 
@@ -41,8 +42,18 @@ export function QrSheet(props: { gas_id: string, onClose: () => void })
             <p className="mt-3 break-all text-xs text-pencil">{url}</p>
             <div className="mt-4 flex justify-center gap-3">
                 <Btn small onClick={copy}>{copied ? 'コピーした！' : 'URLをコピー'}</Btn>
-                <Btn small color="yellow" onClick={() => window.print()}>印刷する</Btn>
+                <Btn small color="yellow" onClick={() => window.print()} disabled={svg==''}>印刷する</Btn>
             </div>
+            {/* 印刷用 */}
+            {svg!='' && createPortal(
+                <div className="qr-print-page">
+                    <p className="mb-6 font-crayon text-3xl">かしかりメモ</p>
+                    <div dangerouslySetInnerHTML={{ __html: svg }} />
+                    <p className="mt-6 text-base">スマホのカメラで読んでね</p>
+                    <p className="mt-1 text-sm">合言葉は家族のメモを見てね</p>
+                </div>,
+                document.body,
+            )}
         </Sheet>
     );
 }
